@@ -1,5 +1,12 @@
 # Kubernetes Dashboard
 
+> **このリポジトリは Kubernetes Dashboard v2.7.0 のバグ修正フォークです。**
+> 新しい分割コンポーネント版（v3 / v7 系）には追随せず、単一コンテナ +
+> metrics-scraper と `kubectl apply -f aio/deploy/recommended.yaml` の
+> 1ファイルインストールを維持します。詳細は [FORK.md](FORK.md) を参照してください。
+> 以下は上流 v2.7.0 の README です。
+
+
 [![Continuous Integration](https://github.com/kubernetes/dashboard/workflows/Continuous%20Integration/badge.svg)](https://github.com/kubernetes/dashboard/actions?query=workflow%3A%22Continuous+Integration%22)
 [![Continuous Deployment](https://github.com/kubernetes/dashboard/workflows/Continuous%20Deployment/badge.svg)](https://github.com/kubernetes/dashboard/actions?query=workflow%3A%22Continuous+Deployment%22)
 [![Go Report Card](https://goreportcard.com/badge/github.com/kubernetes/dashboard)](https://goreportcard.com/report/github.com/kubernetes/dashboard)

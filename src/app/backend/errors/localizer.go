@@ -17,7 +17,7 @@ package errors
 import (
 	"strings"
 
-	"gopkg.in/square/go-jose.v2"
+	jose "github.com/go-jose/go-jose/v4"
 )
 
 // Errors that can be used directly without localizing

@@ -17,14 +17,14 @@
 
 ARG BUILDPLATFORM
 
-FROM --platform=$BUILDPLATFORM ubuntu:20.04 as builder
+FROM --platform=$BUILDPLATFORM ubuntu:24.04 AS builder
 
 # Create a nonroot user for final image
 RUN useradd -u 10001 nonroot
 
 # Scratch can be used as the base image because the backend is compiled to include all
 # its dependencies.
-FROM --platform=$BUILDPLATFORM scratch as final
+FROM --platform=$BUILDPLATFORM scratch AS final
 
 # Add all files from current working directory to the root of the image, i.e., copy dist directory
 # layout to the root directory.

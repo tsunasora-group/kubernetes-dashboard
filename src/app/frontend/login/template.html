@@ -56,9 +56,11 @@ limitations under the License.
               </ng-container>
               <ng-container *ngSwitchCase="loginModes.Token"
                             i18n>
-                Every Service Account has a Secret with valid Bearer Token that can be used to log in to Dashboard. To
-                find out more about how to configure and use Bearer Tokens, please refer to the
-                <a href="https://kubernetes.io/docs/admin/authentication/">Authentication</a> section.
+                Use a Bearer Token for a Service Account to log in to Dashboard. Since Kubernetes 1.24,
+                token Secrets are no longer created automatically for Service Accounts; create a token with
+                <code>kubectl create token &lt;service-account&gt;</code> or create a token Secret manually. To
+                find out more, please refer to the
+                <a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/">Authentication</a> section.
               </ng-container>
             </div>
           </div>

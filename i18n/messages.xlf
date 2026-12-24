@@ -710,6 +710,13 @@
           <context context-type="linenumber">58,62</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="6404755706903790411" datatype="html">
+        <source> Use a Bearer Token for a Service Account to log in to Dashboard. Since Kubernetes 1.24, token Secrets are no longer created automatically for Service Accounts; create a token with <x id="START_TAG_CODE" ctype="x-code" equiv-text="&quot;\uFFFD#2\uFFFD&quot;"/>kubectl create token &lt;service-account&gt;<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&quot;\uFFFD/#2\uFFFD&quot;"/> or create a token Secret manually. To find out more, please refer to the <x id="START_LINK" ctype="x-a" equiv-text="&quot;\uFFFD#3\uFFFD&quot;"/>Authentication<x id="CLOSE_LINK" ctype="x-a" equiv-text="&quot;\uFFFD/#3\uFFFD&quot;"/> section. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/frontend/login/template.html</context>
+          <context context-type="linenumber">58,64</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="5434669375404653384" datatype="html">
         <source>Enter token</source>
         <context-group purpose="location">

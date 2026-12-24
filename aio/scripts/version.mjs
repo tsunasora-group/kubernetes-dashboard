@@ -25,6 +25,17 @@ const gitInfo = gitDescribe.gitDescribeSync({
 });
 
 gitInfo.packageVersion = config.version;
+// Fork fix: upstream assumed a git tag is always present (gitInfo.semver is
+// null in a tag-less clone, which crashed this script and broke the frontend
+// build). Fall back to the package.json version.
+if (!gitInfo.semver) {
+  const [major, minor, patch] = config.version.split('.').map(Number);
+  gitInfo.semver = {raw: config.version, major, minor, patch, prerelease: [], build: [], version: config.version};
+  gitInfo.suffix = gitInfo.suffix || '';
+  gitInfo.semverString = gitInfo.semverString || config.version;
+  gitInfo.raw = gitInfo.raw || `v${config.version}`;
+  gitInfo.tag = gitInfo.tag || `v${config.version}`;
+}
 Object.assign(gitInfo.semver, {
   loose: false,
   options: {

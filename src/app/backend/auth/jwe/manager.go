@@ -17,7 +17,7 @@ package jwe
 import (
 	"time"
 
-	jose "gopkg.in/square/go-jose.v2"
+	jose "github.com/go-jose/go-jose/v4"
 	"k8s.io/apimachinery/pkg/util/json"
 	"k8s.io/client-go/tools/clientcmd/api"
 
@@ -127,7 +127,7 @@ func (self *jweTokenManager) getEncrypter() jose.Encrypter {
 
 // Parses and validates provided token to check if it hasn't been manipulated with.
 func (self *jweTokenManager) validate(jweToken string) (*jose.JSONWebEncryption, error) {
-	jwe, err := jose.ParseEncrypted(jweToken)
+	jwe, err := jose.ParseEncrypted(jweToken, []jose.KeyAlgorithm{jose.RSA_OAEP_256}, []jose.ContentEncryption{jose.A256GCM})
 	if err != nil {
 		return nil, err
 	}

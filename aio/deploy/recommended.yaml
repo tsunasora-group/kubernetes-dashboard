@@ -29,6 +29,16 @@ metadata:
 
 ---
 
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    k8s-app: dashboard-metrics-scraper
+  name: dashboard-metrics-scraper
+  namespace: kubernetes-dashboard
+
+---
+
 kind: Service
 apiVersion: v1
 metadata:
@@ -161,8 +171,10 @@ roleRef:
   kind: ClusterRole
   name: kubernetes-dashboard
 subjects:
+  # Only the metrics scraper needs cluster-wide metrics access. Binding it to the
+  # Dashboard SA would also give the scraper the Dashboard's Secret/ConfigMap rights.
   - kind: ServiceAccount
-    name: kubernetes-dashboard
+    name: dashboard-metrics-scraper
     namespace: kubernetes-dashboard
 
 ---
@@ -191,7 +203,7 @@ spec:
       containers:
         - name: kubernetes-dashboard
           image: kubernetesui/dashboard:v2.7.0
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8443
               protocol: TCP
@@ -215,11 +227,29 @@ spec:
               port: 8443
             initialDelaySeconds: 30
             timeoutSeconds: 30
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              path: /
+              port: 8443
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            runAsUser: 1001
+            runAsNonRoot: true
+            # Matches the nonroot user (uid 10001) created in aio/Dockerfile.
+            runAsUser: 10001
             runAsGroup: 2001
+            capabilities:
+              drop: ["ALL"]
       volumes:
         - name: kubernetes-dashboard-certs
           secret:
@@ -229,9 +259,9 @@ spec:
       serviceAccountName: kubernetes-dashboard
       nodeSelector:
         "kubernetes.io/os": linux
-      # Comment the following tolerations if Dashboard must not be deployed on master
+      # Comment the following tolerations if Dashboard must not be deployed on control-plane nodes
       tolerations:
-        - key: node-role.kubernetes.io/master
+        - key: node-role.kubernetes.io/control-plane
           effect: NoSchedule
 
 ---
@@ -276,6 +306,7 @@ spec:
       containers:
         - name: dashboard-metrics-scraper
           image: kubernetesui/metrics-scraper:v1.0.8
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
               protocol: TCP
@@ -286,20 +317,38 @@ spec:
               port: 8000
             initialDelaySeconds: 30
             timeoutSeconds: 30
+          readinessProbe:
+            httpGet:
+              scheme: HTTP
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
           volumeMounts:
           - mountPath: /tmp
             name: tmp-volume
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            runAsUser: 1001
+            runAsNonRoot: true
+            # Matches the nonroot user (uid 10001) created in aio/Dockerfile.
+            runAsUser: 10001
             runAsGroup: 2001
-      serviceAccountName: kubernetes-dashboard
+            capabilities:
+              drop: ["ALL"]
+      serviceAccountName: dashboard-metrics-scraper
       nodeSelector:
         "kubernetes.io/os": linux
-      # Comment the following tolerations if Dashboard must not be deployed on master
+      # Comment the following tolerations if Dashboard must not be deployed on control-plane nodes
       tolerations:
-        - key: node-role.kubernetes.io/master
+        - key: node-role.kubernetes.io/control-plane
           effect: NoSchedule
       volumes:
         - name: tmp-volume

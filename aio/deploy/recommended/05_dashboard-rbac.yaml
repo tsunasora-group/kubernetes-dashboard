@@ -83,6 +83,7 @@ roleRef:
   kind: ClusterRole
   name: kubernetes-dashboard
 subjects:
+  # Only the metrics scraper needs cluster-wide metrics access.
   - kind: ServiceAccount
-    name: kubernetes-dashboard
+    name: dashboard-metrics-scraper
     namespace: kubernetes-dashboard

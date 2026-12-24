@@ -1,0 +1,58 @@
+# CI for this fork (based on Kubernetes Dashboard v2.7.0).
+# Upstream workflows in this directory are kept from the v2.7.0 import and are
+# not expected to run as-is; this workflow is the one that gates changes here.
+name: fork-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build backend
+        run: go build ./src/app/backend/...
+      - name: Test backend
+        run: go test ./src/app/backend/...
+
+  manifest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate recommended.yaml is valid multi-document YAML
+        run: |
+          python3 - <<'EOF'
+          import subprocess, sys
+          subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pyyaml"])
+          import yaml
+          for path in ["aio/deploy/recommended.yaml"]:
+              docs = list(yaml.safe_load_all(open(path)))
+              assert docs and all(docs), f"{path}: empty document"
+              kinds = [(d["kind"], d["metadata"]["name"]) for d in docs]
+              print(path, len(docs), "documents:", kinds)
+          EOF
+
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Angular 13 (v2.7.0) requires Node 16; newer Node breaks the build.
+          node-version: "16"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Generate version file
+        run: node aio/scripts/version.mjs
+      - name: Build frontend
+        run: npx ng build --configuration production

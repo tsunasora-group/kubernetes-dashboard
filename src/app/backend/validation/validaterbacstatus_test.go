@@ -39,7 +39,7 @@ type FakeClient struct {
 	fakeServerGroupsMethod
 }
 
-func (self *FakeClient) Discovery() discovery.DiscoveryInterface {
+func (self *FakeClient) Discovery() discovery.DiscoveryInterfaces {
 	return &FakeDiscovery{
 		FakeDiscovery:          fakediscovery.FakeDiscovery{Fake: &self.Fake},
 		fakeServerGroupsMethod: self.fakeServerGroupsMethod,
@@ -91,8 +91,8 @@ func TestValidateRbacStatus(t *testing.T) {
 				return &metav1.APIGroupList{Groups: []metav1.APIGroup{
 					{Name: "rbac", Versions: []metav1.GroupVersionForDiscovery{
 						{
-							GroupVersion: "authorization.k8s.io/v1beta1",
-							Version:      "v1beta1",
+							GroupVersion: "authorization.k8s.io/v1",
+							Version:      "v1",
 						},
 					}},
 				}}, nil
