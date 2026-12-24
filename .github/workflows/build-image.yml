@@ -1,0 +1,143 @@
+# Build and publish the patched Dashboard image for this fork.
+# Keeps the v2.7.0 shape: single container, dist layout from aio/scripts/build.sh,
+# aio/Dockerfile (scratch + /dashboard + public/<locale> + locale_conf.json).
+name: build-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "i18n/**"
+      - "go.mod"
+      - "go.sum"
+      - "package.json"
+      - "package-lock.json"
+      - "angular.json"
+      - "aio/Dockerfile"
+      - "aio/scripts/**"
+      - ".github/workflows/build-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard
+  # Bump this when publishing a new patch release.
+  RELEASE_TAG: v2.7.0-patch.1
+
+jobs:
+  frontend:
+    name: Build frontend (Node 16)
+    runs-on: "${{ vars.RUNNER_LABEL_X64 || 'ubuntu-latest' }}"
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Angular 13 (v2.7.0) requires Node 16; newer Node breaks the build.
+          node-version: "16"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Generate version file
+        run: node aio/scripts/version.mjs
+      - name: Build localized frontend
+        run: |
+          set -euo pipefail
+          npx ng build --configuration production --localize --outputPath=.tmp/frontend
+          # Same locale-prefix rename as aio/scripts/build.sh (avoid locale caching).
+          for locale_dir in .tmp/frontend/*/; do
+            language="$(basename "$locale_dir")"
+            filename="$(find "$locale_dir" -name 'main.*.js' -exec basename {} \; | head -1)"
+            mv "${locale_dir}${filename}" "${locale_dir}${language}.${filename}"
+            perl -i -pe "s/${filename}/${language}.${filename}/" "${locale_dir}index.html"
+          done
+          ls .tmp/frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: .tmp/frontend
+          include-hidden-files: true
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.arch }} image
+    needs: frontend
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
+    runs-on: "${{ matrix.arch == 'arm64' && (vars.RUNNER_LABEL_ARM || 'ubuntu-26.04-arm') || (vars.RUNNER_LABEL_X64 || 'ubuntu-latest') }}"
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: .tmp/frontend
+      - name: Assemble dist layout
+        run: |
+          set -euo pipefail
+          arch="${{ matrix.arch }}"
+          mkdir -p "dist/${arch}/public"
+          CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" go build \
+            -ldflags "-X github.com/kubernetes/dashboard/src/app/backend/client.Version=${RELEASE_TAG}" \
+            -o "dist/${arch}/dashboard" ./src/app/backend
+          cp -r .tmp/frontend/* "dist/${arch}/public/"
+          cp i18n/locale_conf.json "dist/${arch}/"
+          cp aio/Dockerfile "dist/${arch}/"
+          ls "dist/${arch}" "dist/${arch}/public"
+      - uses: docker/setup-buildx-action@v3
+        with:
+          cleanup: false
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push ${{ matrix.arch }} image
+        uses: docker/build-push-action@v6
+        with:
+          pull: true
+          context: dist/${{ matrix.arch }}
+          platforms: linux/${{ matrix.arch }}
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}-${{ matrix.arch }}
+
+  merge:
+    name: Merge multi-arch manifest
+    needs: build
+    runs-on: "${{ vars.RUNNER_LABEL_X64 || 'ubuntu-latest' }}"
+    timeout-minutes: 10
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Merge multi-arch manifest
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          docker buildx imagetools create \
+            --tag "${IMAGE}:${RELEASE_TAG}" \
+            --tag "${IMAGE}:sha-${short_sha}" \
+            --tag "${IMAGE}:latest" \
+            "${IMAGE}:${GITHUB_SHA}-arm64" \
+            "${IMAGE}:${GITHUB_SHA}-amd64"
+          docker buildx imagetools inspect "${IMAGE}:${RELEASE_TAG}" --raw \
+            | jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | unique == ["amd64", "arm64"]'
+          printf 'Multi-arch image: `%s:%s` (amd64 + arm64)\n' "$IMAGE" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
