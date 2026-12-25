@@ -1,11 +1,47 @@
 # Kubernetes Dashboard
 
-> **このリポジトリは Kubernetes Dashboard v2.7.0 のバグ修正フォークです。**
+> **非公式フォーク / Unofficial fork**
+>
+> このリポジトリは、つなそらグループ（Tsunasora Group、旧・ここなつグループ /
+> formerly Kokonatsu Group）が保守する、Kubernetes Dashboard **v2.7.0** の
+> バグ修正・互換性パッチ版です。上流
+> [kubernetes-retired/dashboard](https://github.com/kubernetes-retired/dashboard)
+> のフォークであり、Kubernetes プロジェクトや CNCF とは無関係で、
+> 後援・推奨を受けたものではありません。
+> Kubernetes は Linux Foundation の商標です。
+>
 > 新しい分割コンポーネント版（v3 / v7 系）には追随せず、単一コンテナ +
-> metrics-scraper と `kubectl apply -f aio/deploy/recommended.yaml` の
-> 1ファイルインストールを維持します。詳細は [FORK.md](FORK.md) を参照してください。
-> 以下は上流 v2.7.0 の README です。
+> metrics-scraper と、YAML 1ファイルで入るインストールを維持します。
+> 詳細は [FORK.md](FORK.md) を参照してください。
+>
+> This is an unofficial, community-maintained fork of Kubernetes Dashboard
+> v2.7.0 with bug-fix and compatibility patches. It is not affiliated with or
+> endorsed by the Kubernetes project or the CNCF. Kubernetes is a trademark
+> of the Linux Foundation.
 
+## インストール / Install
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/tsunasora-group/kubernetes-dashboard/main/aio/deploy/recommended.yaml
+```
+
+イメージは `ghcr.io/tsunasora-group/kubernetes-dashboard/dashboard`
+（linux/amd64 + linux/arm64）です。アクセスは port-forward
+（`kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard 8443:443`
+→ `https://localhost:8443`）か、各自の Ingress 等で公開してください。
+ログインはトークン（`kubectl create token` で発行）または kubeconfig
+ファイルです。ダッシュボードをインターネットに直接公開しないでください。
+
+## 既知の制限 / Known limitations
+
+- フロントエンドは Angular 13（EOL）で、依存パッケージに既知の脆弱性が
+  残ります。
+- metrics-scraper イメージは上流の `kubernetesui/metrics-scraper:v1.0.8`
+  のままです。
+- サポートはベストエフォートです。新規構築には公式推奨の
+  [Headlamp](https://headlamp.dev/) も検討してください。
+
+以下は上流 v2.7.0 の README です。The original upstream README follows.
 
 [![Continuous Integration](https://github.com/kubernetes/dashboard/workflows/Continuous%20Integration/badge.svg)](https://github.com/kubernetes/dashboard/actions?query=workflow%3A%22Continuous+Integration%22)
 [![Continuous Deployment](https://github.com/kubernetes/dashboard/workflows/Continuous%20Deployment/badge.svg)](https://github.com/kubernetes/dashboard/actions?query=workflow%3A%22Continuous+Deployment%22)

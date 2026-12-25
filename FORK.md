@@ -1,14 +1,18 @@
 # このフォークについて
 
-Kubernetes Dashboard **v2.7.0**（上流 `kubernetes/dashboard`、現在はアーカイブ済み）を
-ベースに、バグ修正と互換性パッチを独自に当てていくフォークです。
+Kubernetes Dashboard **v2.7.0**（上流 `kubernetes-retired/dashboard`、アーカイブ済み）の
+非公式フォークです。つなそらグループ（Tsunasora Group、旧・ここなつグループ）が、
+バグ修正と互換性パッチを当てて保守しています。Kubernetes プロジェクトや CNCF とは
+無関係で、後援・推奨を受けたものではありません。Kubernetes は Linux Foundation の商標です。
+
+保守ブランチは `main`（v2.7.0 タグ起点）です。`master` は上流の最終形のまま残しています。
 
 ## 方針
 
 - **v2.7.0 の形を維持します。** 新しい Dashboard（v3 / v7 系）は api / web / auth への
   コンポーネント分割や Helm 前提のインストールなど、導入・運用が複雑になりました。
   このフォークはそれに追随せず、**単一コンテナ + metrics-scraper** の構成と、
-  **`kubectl apply -f aio/deploy/recommended.yaml` の1ファイルで入る**手軽さを守ります。
+  **`kubectl apply -f https://raw.githubusercontent.com/tsunasora-group/kubernetes-dashboard/main/aio/deploy/recommended.yaml` の1ファイルで入る**手軽さを守ります。
 - パッチは最小限・対象を絞ったものにします。挙動や UI、インストール手順が変わる
   大規模な近代化はしません。ライブラリ / Go の更新も、挙動とインストール形態が
   変わらない範囲でのみ行います。
@@ -17,14 +21,12 @@ Kubernetes Dashboard **v2.7.0**（上流 `kubernetes/dashboard`、現在はア�
 ## インストール
 
 ```sh
-kubectl apply -f aio/deploy/recommended.yaml
+kubectl apply -f https://raw.githubusercontent.com/tsunasora-group/kubernetes-dashboard/main/aio/deploy/recommended.yaml
 ```
 
 > イメージはこのフォークでビルドした
-> `ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard:v2.7.0-patch.2`
+> `ghcr.io/tsunasora-group/kubernetes-dashboard/dashboard:v2.7.0-patch.3`
 > （linux/amd64 + linux/arm64）を参照しています。
-> 注意: GHCR パッケージは現時点では private のため、pull には認証が必要です。
-> public 化が済むまでは、pull secret のある環境でのみそのまま起動できます。
 
 ## 修正済み（第1弾）
 
@@ -69,6 +71,17 @@ kubectl apply -f aio/deploy/recommended.yaml
   `btoa` の前に UTF-8 エンコードします（上流 #7477 相当。依存追加はせず
   `TextEncoder` で実装）。
 
+## 修正済み（第3弾 / v2.7.0-patch.3）
+
+- CronJob の Jobs 取得が削除済み `batch/v1beta1` API のままだった問題を修正し、
+  `batch/v1` を使うようにしました（上流 #7465）。Kubernetes 1.25 以降では
+  CronJob 詳細の Jobs 一覧が必ずエラーになっていました。あわせて
+  ResourceVerber のクライアント登録も `batch/v1` に差し替えています。
+- Ingress のルールに `http` が無い場合（defaultBackend のみ等）に
+  nil 参照で panic しうる問題を修正（上流 #7481）。
+- スケール数のパースを `strconv.ParseInt(count, 10, 32)` に変更し、
+  範囲外の入力が黙って切り捨てられないようにしました（上流 #7756）。
+
 ## 依存関係
 
 バックエンドの依存を v2.7.0 時点（Go 1.19 / `k8s.io/*` v0.25.0）から更新しました。
@@ -107,7 +120,7 @@ CI は `.github/workflows/fork-ci.yml`（バックエンドの build/test、
 マニフェストの YAML 検証、フロントエンド build）。
 イメージのビルド・公開は `.github/workflows/build-image.yml`
 （フロントエンド Node 16 → arch 別バックエンド → GHCR へ multi-arch push。
-タグは `v2.7.0-patch.2` / `sha-<short>` / `latest`）。
+タグは `v2.7.0-patch.3` / `sha-<short>` / `latest`）。
 上流由来の他の workflow は取り込んだままの状態で、動作は保証しません。
 
 ## 既知の残課題
@@ -119,15 +132,6 @@ CI は `.github/workflows/fork-ci.yml`（バックエンドの build/test、
 - ログイン案内文の翻訳は日本語のみ対応済みで、他言語は英語表示になります。
 - `aio/deploy/alternative.yaml` / `head.yaml` 等の他バリアントには
   今回のマニフェスト修正を適用していません（recommended 系のみ）。
-- GHCR パッケージ `kubernetes-dashboard/dashboard` は現時点では private です。
-  1ファイルインストールを pull secret なしで成立させるには public 化が必要です
-  （GitHub の Package settings から変更）。
-- 動作確認用のテストインスタンスを本番とは別 namespace
-  `kubernetes-dashboard-test` に立てています
-  （マニフェスト: `aio/deploy/test/`、URL:
-  https://kubernetes-dashboard-test.tail41e216.ts.net 、tailnet 内のみ）。
-  撤去は `kubectl delete namespace kubernetes-dashboard-test` と
-  `kubectl delete clusterrole,clusterrolebinding kubernetes-dashboard-test`。
 
 ## ライセンス
 

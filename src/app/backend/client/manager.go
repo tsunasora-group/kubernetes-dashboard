@@ -296,7 +296,8 @@ func (self *clientManager) VerberClient(req *restful.Request, config *rest.Confi
 		k8sClient.CoreV1().RESTClient(),
 		k8sClient.AppsV1().RESTClient(),
 		k8sClient.BatchV1().RESTClient(),
-		k8sClient.BatchV1beta1().RESTClient(),
+		// batch/v1beta1 was removed in Kubernetes 1.25; keep the slot with batch/v1.
+		k8sClient.BatchV1().RESTClient(),
 		k8sClient.AutoscalingV1().RESTClient(),
 		k8sClient.StorageV1().RESTClient(),
 		k8sClient.RbacV1().RESTClient(),
