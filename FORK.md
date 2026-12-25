@@ -20,9 +20,11 @@ Kubernetes Dashboard **v2.7.0**（上流 `kubernetes/dashboard`、現在はア�
 kubectl apply -f aio/deploy/recommended.yaml
 ```
 
-> 注意: マニフェスト内のイメージは上流の `kubernetesui/dashboard:v2.7.0` のままです。
-> このフォークの修正を反映したイメージはまだ公開していません。
-> 自前でビルドしたイメージを使う場合は `image:` を差し替えてください。
+> イメージはこのフォークでビルドした
+> `ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard:v2.7.0-patch.1`
+> （linux/amd64 + linux/arm64）を参照しています。
+> 注意: GHCR パッケージは現時点では private のため、pull には認証が必要です。
+> public 化が済むまでは、pull secret のある環境でのみそのまま起動できます。
 
 ## 修正済み（第1弾）
 
@@ -86,6 +88,9 @@ npx ng build --configuration production
 
 CI は `.github/workflows/fork-ci.yml`（バックエンドの build/test、
 マニフェストの YAML 検証、フロントエンド build）。
+イメージのビルド・公開は `.github/workflows/build-image.yml`
+（フロントエンド Node 16 → arch 別バックエンド → GHCR へ multi-arch push。
+タグは `v2.7.0-patch.1` / `sha-<short>` / `latest`）。
 上流由来の他の workflow は取り込んだままの状態で、動作は保証しません。
 
 ## 既知の残課題
@@ -97,7 +102,15 @@ CI は `.github/workflows/fork-ci.yml`（バックエンドの build/test、
 - ログイン案内文の翻訳は日本語のみ対応済みで、他言語は英語表示になります。
 - `aio/deploy/alternative.yaml` / `head.yaml` 等の他バリアントには
   今回のマニフェスト修正を適用していません（recommended 系のみ）。
-- このフォークのイメージ公開（レジストリへの push）は未整備です。
+- GHCR パッケージ `kubernetes-dashboard/dashboard` は現時点では private です。
+  1ファイルインストールを pull secret なしで成立させるには public 化が必要です
+  （GitHub の Package settings から変更）。
+- 動作確認用のテストインスタンスを本番とは別 namespace
+  `kubernetes-dashboard-test` に立てています
+  （マニフェスト: `aio/deploy/test/`、URL:
+  https://kubernetes-dashboard-test.tail41e216.ts.net 、tailnet 内のみ）。
+  撤去は `kubectl delete namespace kubernetes-dashboard-test` と
+  `kubectl delete clusterrole,clusterrolebinding kubernetes-dashboard-test`。
 
 ## ライセンス
 
