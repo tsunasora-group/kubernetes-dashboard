@@ -31,7 +31,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE: ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard
   # Bump this when publishing a new patch release.
-  RELEASE_TAG: v2.7.0-patch.1
+  RELEASE_TAG: v2.7.0-patch.2
 
 jobs:
   frontend:

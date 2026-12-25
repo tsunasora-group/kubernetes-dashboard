@@ -88,7 +88,12 @@ export class SecretDetailEditComponent implements OnInit {
   }
 
   private encode_(s: string): string {
-    return btoa(s);
+    // btoa only accepts latin1 input, so encode as UTF-8 first
+    // (upstream fix: kubernetes-retired/dashboard#7477).
+    const bytes = new TextEncoder().encode(s);
+    let binary = '';
+    bytes.forEach(b => (binary += String.fromCharCode(b)));
+    return btoa(binary);
   }
 
   private getHttpHeaders_(): HttpHeaders {

@@ -40,14 +40,21 @@ export class WorkloadStatusComponent {
   size = [350, 250];
 
   getCustomColor(label: string): string {
-    if (label.includes('Running')) {
+    // Labels are built with $localize in overview/helper.ts, so the checks
+    // must use the localized strings as well. Checking the English text
+    // only made every slice render black in non-English locales
+    // (upstream fix: kubernetes-retired/dashboard#9067).
+    if (label.includes($localize`Running: ${''}`)) {
       return '#00c752';
-    } else if (label.includes('Succeeded')) {
+    } else if (label.includes($localize`Succeeded: ${''}`)) {
       return '#006028';
-    } else if (label.includes('Pending')) {
+    } else if (label.includes($localize`Pending: ${''}`)) {
       return '#ffad20';
-    } else if (label.includes('Failed')) {
+    } else if (label.includes($localize`Failed: ${''}`)) {
       return '#f00';
+    } else if (label.includes($localize`Suspended: ${''}`)) {
+      // Suspended (e.g. CronJob) had no color at all; grey for inactive.
+      return '#9e9e9e';
     }
     return '';
   }

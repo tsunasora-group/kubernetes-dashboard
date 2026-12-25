@@ -110,6 +110,17 @@ describe('WorkloadStatusComponent', () => {
     });
   });
 
+  it('returns a color for every workload status label', () => {
+    const component = testHostFixture.componentInstance;
+
+    expect(component.getCustomColor('Running: 1')).toBe('#00c752');
+    expect(component.getCustomColor('Succeeded: 1')).toBe('#006028');
+    expect(component.getCustomColor('Pending: 1')).toBe('#ffad20');
+    expect(component.getCustomColor('Failed: 1')).toBe('#f00');
+    expect(component.getCustomColor('Suspended: 1')).toBe('#9e9e9e');
+    expect(component.getCustomColor('Unknown: 1')).toBe('');
+  });
+
   it('shows pod status', () => {
     const component = testHostFixture.componentInstance;
     component.resourcesRatio = testResourcesRatio;

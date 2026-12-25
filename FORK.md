@@ -21,7 +21,7 @@ kubectl apply -f aio/deploy/recommended.yaml
 ```
 
 > イメージはこのフォークでビルドした
-> `ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard:v2.7.0-patch.1`
+> `ghcr.io/kokonatsu-group/kubernetes-dashboard/dashboard:v2.7.0-patch.2`
 > （linux/amd64 + linux/arm64）を参照しています。
 > 注意: GHCR パッケージは現時点では private のため、pull には認証が必要です。
 > public 化が済むまでは、pull secret のある環境でのみそのまま起動できます。
@@ -51,6 +51,23 @@ kubectl apply -f aio/deploy/recommended.yaml
 - `aio/scripts/version.mjs` が git タグのないクローンでクラッシュし、
   フロントエンドがビルドできない問題を修正（`package.json` のバージョンに
   フォールバック）。
+
+## 修正済み（第2弾 / v2.7.0-patch.2）
+
+- ワークロード円グラフが日本語など英語以外のロケールで真っ黒になる問題を修正。
+  ラベルは `$localize` で翻訳される（例: 稼働中 / 待機中 / 失敗）のに、色判定が
+  英語の `Running` 等しか見ていませんでした。判定側も `$localize` 化しています
+  （上流修正 kubernetes-retired/dashboard#9067 のバックポート）。
+  あわせて、色が未定義だった「休止中」（Suspended、CronJob 等）に灰色
+  （`#9e9e9e`）を割り当てました。
+- スケール操作の URL 末尾スラッシュ不整合を修正（上流 #7584 / #7627）。
+  フロントエンドの GET / PUT とバックエンドの PUT ルートで末尾スラッシュの
+  有無が食い違っていました。
+- probe の HTTP ヘッダ表示が `[object Object]` になる問題を修正し、JSON 表示に
+  しました（上流 #7549 の一部）。
+- Secret 編集で latin1 範囲外（日本語など）の文字列を保存できない問題を修正。
+  `btoa` の前に UTF-8 エンコードします（上流 #7477 相当。依存追加はせず
+  `TextEncoder` で実装）。
 
 ## 依存関係
 
@@ -90,7 +107,7 @@ CI は `.github/workflows/fork-ci.yml`（バックエンドの build/test、
 マニフェストの YAML 検証、フロントエンド build）。
 イメージのビルド・公開は `.github/workflows/build-image.yml`
 （フロントエンド Node 16 → arch 別バックエンド → GHCR へ multi-arch push。
-タグは `v2.7.0-patch.1` / `sha-<short>` / `latest`）。
+タグは `v2.7.0-patch.2` / `sha-<short>` / `latest`）。
 上流由来の他の workflow は取り込んだままの状態で、動作は保証しません。
 
 ## 既知の残課題
